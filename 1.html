@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B站UP主展示页</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bili-pink: #FB7299;
+      --bili-blue: #00A1D6;
+      --bg-dark: #0d1117;
+      --bg-card: #161b22;
+      --bg-card-hover: #1c2128;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --border-color: #30363d;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 背景粒子 */
+    .bg-particles {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .particle {
+      position: absolute; border-radius: 50%; opacity: 0.3;
+      animation: float 20s infinite ease-in-out;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.2; }
+      25% { transform: translateY(-30px) translateX(15px); opacity: 0.4; }
+      50% { transform: translateY(15px) translateX(-10px); opacity: 0.3; }
+      75% { transform: translateY(-20px) translateX(20px); opacity: 0.35; }
+    }
+
+    /* 导航 */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(13,17,23,0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-color); padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 1200px; margin: 0 auto; display: flex;
+      align-items: center; justify-content: space-between; height: 64px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 20px; font-weight: 700; color: var(--bili-pink);
+    }
+    .logo svg { width: 32px; height: 32px; }
+    .nav-tabs {
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      padding: 8px 20px; border-radius: 20px; border: 1px solid transparent;
+      background: transparent; color: var(--text-secondary);
+      font-size: 14px; cursor: pointer; transition: all 0.3s ease;
+      white-space: nowrap; font-family: inherit;
+    }
+    .nav-tab:hover { background: var(--bg-card); color: var(--text-primary); }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #FB7299, #fc8bab);
+      color: white; box-shadow: 0 4px 15px rgba(251,114,153,0.3);
+    }
+
+    /* 主内容 */
+    .main-content { position: relative; z-index: 1; padding-top: 64px; }
+
+    /* 英雄区 */
+    .hero-section { position: relative; padding: 60px 24px 40px; overflow: hidden; }
+    .hero-bg {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      opacity: 0.15; background-size: cover; background-position: center;
+      transition: all 0.8s ease; filter: blur(2px);
+    }
+    .hero-bg::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 0%, var(--bg-dark) 100%);
+    }
+    .hero-inner {
+      max-width: 1200px; margin: 0 auto; position: relative; z-index: 2;
+      display: flex; align-items: center; gap: 48px; flex-wrap: wrap;
+    }
+    .avatar-wrapper { position: relative; flex-shrink: 0; }
+    .avatar-ring {
+      width: 160px; height: 160px; border-radius: 50%; padding: 4px;
+      animation: pulse-ring 3s infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251,114,153,0.4); }
+      50% { box-shadow: 0 0 0 15px rgba(251,114,153,0); }
+    }
+    .avatar-ring img {
+      width: 100%; height: 100%; border-radius: 50%;
+      object-fit: cover; border: 4px solid var(--bg-dark);
+    }
+    .verified-badge {
+      position: absolute; bottom: 8px; right: 8px;
+      width: 32px; height: 32px; background: var(--bili-blue);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      border: 3px solid var(--bg-dark); font-size: 14px; color: white;
+    }
+    .hero-info { flex: 1; min-width: 280px; }
+    .up-name {
+      font-size: 32px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .level-badge {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1a1a1a;
+    }
+    .up-sign {
+      color: var(--text-secondary); font-size: 15px; line-height: 1.6;
+      margin-bottom: 20px; max-width: 500px;
+    }
+    .stats-row { display: flex; gap: 32px; flex-wrap: wrap; }
+    .stat-item { text-align: center; }
+    .stat-value {
+      font-size: 24px; font-weight: 700;
+      background: linear-gradient(135deg, #FB7299, #fc8bab);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .action-btns {
+      display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 28px; border-radius: 8px; font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all 0.3s ease; border: none;
+      font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #FB7299, #fc8bab);
+      color: white; box-shadow: 0 4px 15px rgba(251,114,153,0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(251,114,153,0.4);
+    }
+    .btn-outline {
+      background: transparent; color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    .btn-outline:hover { background: var(--bg-card); border-color: var(--bili-pink); }
+
+    /* 内容区 */
+    .content-section {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px 60px;
+    }
+    .section-title {
+      font-size: 20px; font-weight: 700; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title .icon {
+      width: 6px; height: 24px; border-radius: 3px;
+    }
+
+    /* 视频网格 */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .video-card {
+      background: var(--bg-card); border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border-color);
+      transition: all 0.4s cubic-bezier(0.4,0,0.2,1); cursor: pointer;
+      opacity: 0; transform: translateY(20px);
+    }
+    .video-card.visible { opacity: 1; transform: translateY(0); }
+    .video-card:hover {
+      transform: translateY(-6px); border-color: var(--bili-pink);
+      box-shadow: 0 12px 40px rgba(251,114,153,0.15);
+    }
+    .video-thumb { position: relative; aspect-ratio: 16/10; overflow: hidden; }
+    .video-thumb img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    .video-card:hover .video-thumb img { transform: scale(1.08); }
+    .video-duration {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,0.75); color: white;
+      padding: 2px 8px; border-radius: 4px; font-size: 12px;
+    }
+    .video-info { padding: 14px 16px; }
+    .video-title {
+      font-size: 14px; font-weight: 500; line-height: 1.5;
+      margin-bottom: 10px; display: -webkit-box;
+      -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; color: var(--text-primary);
+    }
+    .video-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .video-stats { display: flex; gap: 14px; }
+    .video-stats span { display: flex; align-items: center; gap: 4px; }
+
+    /* 图表区 */
+    .charts-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px; margin-bottom: 40px;
+    }
+    .chart-card {
+      background: var(--bg-card); border-radius: 12px; padding: 24px;
+      border: 1px solid var(--border-color);
+    }
+    .chart-card h3 {
+      font-size: 15px; font-weight: 600; margin-bottom: 16px;
+      color: var(--text-secondary);
+    }
+    .bar-chart {
+      display: flex; align-items: flex-end; gap: 8px;
+      height: 140px; padding-bottom: 24px; position: relative;
+    }
+    .bar-chart::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+      height: 1px; background: var(--border-color);
+    }
+    .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .bar {
+      width: 100%; max-width: 36px; border-radius: 6px 6px 0 0;
+      transition: height 1s cubic-bezier(0.4,0,0.2,1);
+      position: relative; min-height: 4px;
+    }
+    .bar-value { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+    .bar-label { font-size: 11px; color: var(--text-secondary); }
+
+    /* 标签云 */
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag {
+      padding: 6px 16px; border-radius: 20px; font-size: 13px;
+      background: var(--bg-card-hover); border: 1px solid var(--border-color);
+      color: var(--text-secondary); transition: all 0.3s ease; cursor: default;
+    }
+    .tag:hover {
+      background: linear-gradient(135deg, #FB7299, #fc8bab);
+      color: white; border-color: transparent; transform: scale(1.05);
+    }
+
+    /* 动画 */
+    .fade-enter { animation: fadeInUp 0.6s ease forwards; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-out { animation: fadeOut 0.3s ease forwards; }
+    @keyframes fadeOut {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-20px); }
+    }
+
+    /* 页脚 */
+    .footer {
+      text-align: center; padding: 40px 24px;
+      color: var(--text-secondary); font-size: 13px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .hero-inner { flex-direction: column; text-align: center; gap: 24px; }
+      .up-name { justify-content: center; font-size: 24px; }
+      .stats-row { justify-content: center; }
+      .action-btns { justify-content: center; }
+      .avatar-ring { width: 120px; height: 120px; }
+      .video-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+      .nav-inner { flex-direction: column; height: auto; padding: 12px 0; gap: 12px; }
+      .main-content { padding-top: 110px; }
+      .hero-section { padding-top: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-particles" id="particles"></div>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="logo">
+      <svg viewBox="0 0 512 512" fill="currentColor" style="width:32px;height:32px">
+        <path d="M488.6 104.1c16.7 18.1 24.4 39.7 23.3 65.7v202.4c-.4 26.4-9.2 48.1-26.5 65.1-17.2 17-39.1 25.9-65.5 26.7H92.02c-26.45-.8-48.21-9.8-65.28-27.2C9.682 419.4.767 397.5.968 371.6V169.2c-1.36-26.3 7.47-48.2 26.49-65.7C46.47 85.97 68.65 77.1 95.02 77H416c26.4.1 48.6 8.9 67.6 26.9zM324.6 385.4c4.1-4.1 6.2-9.2 6.2-15.2 0-6.1-2.1-11.2-6.2-15.2l-75.5-75.5 75.5-75.5c4.1-4.1 6.2-9.2 6.2-15.2 0-6.1-2.1-11.2-6.2-15.2-4.1-4.1-9.2-6.2-15.2-6.2-6.1 0-11.2 2.1-15.2 6.2l-90.8 90.8c-4.1 4.1-6.2 9.2-6.2 15.2 0 6.1 2.1 11.2 6.2 15.2l90.8 90.8c4.1 4.1 9.2 6.2 15.2 6.2 6.1 0 11.2-2.1 15.2-6.2z"/>
+      </svg>
+      UP主展示
+    </div>
+    <div class="nav-tabs" id="navTabs"></div>
+  </div>
+</nav>
+
+<main class="main-content" id="mainContent"></main>
+
+<footer class="footer">
+  <p>© B站UP主展示页面 · 简约现代风格 · 纯前端实现</p>
+</footer>
+
+<script>
+  const upData = [
+    {
+      id: 1, name: "影视飓风",
+      sign: "无限进步！用镜头记录世界，用技术探索影像的边界。",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face",
+      bg: "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=1200&h=400&fit=crop",
+      level: 6, verified: true,
+      color: "#FB7299", gradient: "linear-gradient(135deg, #FB7299 0%, #fc8bab 100%)",
+      stats: { fans: "542.3万", videos: 328, likes: "1.2亿", views: "8.5亿" },
+      tags: ["科技","摄影","Vlog","教程","评测","4K","电影感","后期"],
+      weeklyData: [45,62,38,85,72,95,58],
+      videos: [
+        { title:"我们花了30天，把办公室改成了电影院", thumb:"https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=250&fit=crop", duration:"18:42", views:"256.3万", likes:"12.5万", date:"3天前" },
+        { title:"iPhone 15 Pro 影像深度评测：它真的够Pro吗？", thumb:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&h=250&fit=crop", duration:"24:15", views:"189.7万", likes:"8.9万", date:"1周前" },
+        { title:"无人机航拍完全指南：从入门到精通", thumb:"https://images.unsplash.com/photo-1473968512647-3e447244af8f?w=400&h=250&fit=crop", duration:"32:08", views:"312.1万", likes:"15.2万", date:"2周前" },
+        { title:"调色秘籍：让你的视频看起来像电影", thumb:"https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=400&h=250&fit=crop", duration:"15:33", views:"178.4万", likes:"9.7万", date:"3周前" },
+        { title:"幕后揭秘：一支视频是如何诞生的", thumb:"https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400&h=250&fit=crop", duration:"28:56", views:"145.2万", likes:"7.8万", date:"1个月前" },
+        { title:"2024年最值得入手的摄影器材推荐", thumb:"https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=250&fit=crop", duration:"21:04", views:"203.6万", likes:"11.3万", date:"1个月前" }
+      ]
+    },
+    {
+      id: 2, name: "罗翔说刑法",
+      sign: "法律是对人最低的道德要求，但我们要追求更高的道德标准。",
+      avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&fit=crop&crop=face",
+      bg: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=1200&h=400&fit=crop",
+      level: 6, verified: true,
+      color: "#00A1D6", gradient: "linear-gradient(135deg, #00A1D6 0%, #33b3de 100%)",
+      stats: { fans: "2891.5万", videos: 156, likes: "3.8亿", views: "25.6亿" },
+      tags: ["法律","刑法","普法","哲学","张三","案例分析","罗翔","思考"],
+      weeklyData: [92,88,95,90,87,93,91],
+      videos: [
+        { title:"我们为什么要读书？读书的意义是什么？", thumb:"https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400&h=250&fit=crop", duration:"16:30", views:"892.1万", likes:"45.6万", date:"2天前" },
+        { title:"正当防卫的边界在哪里？", thumb:"https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=400&h=250&fit=crop", duration:"22:15", views:"567.3万", likes:"28.9万", date:"5天前" },
+        { title:"网络暴力的法律规制", thumb:"https://images.unsplash.com/photo-1563986768609-322da13575f3?w=400&h=250&fit=crop", duration:"19:48", views:"445.7万", likes:"22.1万", date:"1周前" },
+        { title:"从《第二十条》看正当防卫制度的演变", thumb:"https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=400&h=250&fit=crop", duration:"25:33", views:"678.2万", likes:"35.4万", date:"2周前" },
+        { title:"法律与道德：我们该如何选择？", thumb:"https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400&h=250&fit=crop", duration:"20:07", views:"523.8万", likes:"29.7万", date:"3周前" },
+        { title:"张三系列：最离奇的案件分析", thumb:"https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&h=250&fit=crop", duration:"28:44", views:"756.4万", likes:"41.2万", date:"1个月前" }
+      ]
+    },
+    {
+      id: 3, name: "何同学",
+      sign: "做有意思的视频，探索科技的无限可能。",
+      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop&crop=face",
+      bg: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=400&fit=crop",
+      level: 6, verified: true,
+      color: "#7c3aed", gradient: "linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%)",
+      stats: { fans: "1187.2万", videos: 89, likes: "2.1亿", views: "12.3亿" },
+      tags: ["科技","数码","创意","DIY","评测","编程","极客","设计"],
+      weeklyData: [35,28,42,55,38,48,65],
+      videos: [
+        { title:"我做了一个会自己剪辑视频的AI", thumb:"https://images.unsplash.com/photo-1677442136019-21780ecad995?w=400&h=250&fit=crop", duration:"15:28", views:"456.2万", likes:"28.7万", date:"1周前" },
+        { title:"3D打印了一座微型城市", thumb:"https://images.unsplash.com/photo-1631541909061-71e349d1f203?w=400&h=250&fit=crop", duration:"12:45", views:"389.5万", likes:"22.3万", date:"2周前" },
+        { title:"自制无线充电桌，桌面从此告别线缆", thumb:"https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=400&h=250&fit=crop", duration:"18:33", views:"512.8万", likes:"31.4万", date:"3周前" },
+        { title:"我用20000个LED灯做了一面墙", thumb:"https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=400&h=250&fit=crop", duration:"22:17", views:"678.1万", likes:"42.6万", date:"1个月前" },
+        { title:"5G到底能做什么？我花了300天来回答", thumb:"https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=250&fit=crop", duration:"08:24", views:"2456.3万", likes:"156.8万", date:"3个月前" },
+        { title:"我把书桌改造成了智能控制中心", thumb:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=400&h=250&fit=crop", duration:"14:56", views:"423.7万", likes:"26.9万", date:"2个月前" }
+      ]
+    },
+    {
+      id: 4, name: "绵羊料理",
+      sign: "用美食治愈生活，用热爱温暖人心。",
+      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300&h=300&fit=crop&crop=face",
+      bg: "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?w=1200&h=400&fit=crop",
+      level: 6, verified: true,
+      color: "#059669", gradient: "linear-gradient(135deg, #059669 0%, #34d399 100%)",
+      stats: { fans: "987.6万", videos: 245, likes: "1.8亿", views: "10.2亿" },
+      tags: ["美食","料理","探店","甜点","家常菜","创意菜","治愈","生活"],
+      weeklyData: [55,68,72,60,78,85,70],
+      videos: [
+        { title:"复刻《中华小当家》中的黄金炒饭", thumb:"https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&h=250&fit=crop", duration:"14:22", views:"345.6万", likes:"18.9万", date:"2天前" },
+        { title:"挑战做100层千层蛋糕，结果...", thumb:"https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=250&fit=crop", duration:"20:15", views:"278.3万", likes:"15.2万", date:"5天前" },
+        { title:"凌晨4点去海鲜市场，做一顿豪华海鲜大餐", thumb:"https://images.unsplash.com/photo-1559339352-11d035aa65de?w=400&h=250&fit=crop", duration:"16:48", views:"412.7万", likes:"21.6万", date:"1周前" },
+        { title:"自制米其林级别的分子料理", thumb:"https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=250&fit=crop", duration:"25:33", views:"198.4万", likes:"11.3万", date:"2周前" },
+        { title:"用100只螃蟹做一碗蟹黄面", thumb:"https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=400&h=250&fit=crop", duration:"18:07", views:"567.2万", likes:"32.1万", date:"3周前" },
+        { title:"探访日本百年拉面店，学习正宗做法", thumb:"https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=250&fit=crop", duration:"22:45", views:"312.5万", likes:"17.8万", date:"1个月前" }
+      ]
+    }
+  ];
+
+  let currentUp = 0;
+
+  function createParticles() {
+    const container = document.getElementById('particles');
+    const colors = ['#FB7299','#00A1D6','#7c3aed','#059669'];
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 6 + 2;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.left = Math.random() * 100 + '%';
+      p.style.top = Math.random() * 100 + '%';
+      p.style.animationDelay = Math.random() * 20 + 's';
+      p.style.animationDuration = (15 + Math.random() * 15) + 's';
+      container.appendChild(p);
+    }
+  }
+
+  function renderNav() {
+    const tabs = document.getElementById('navTabs');
+    tabs.innerHTML = upData.map((up, i) => `
+      <button class="nav-tab ${i === currentUp ? 'active' : ''}" onclick="switchUp(${i})">
+        ${up.name}
+      </button>
+    `).join('');
+  }
+
+  function switchUp(index) {
+    if (index === currentUp) return;
+    currentUp = index;
+    renderNav();
+    const main = document.getElementById('mainContent');
+    main.classList.add('fade-out');
+    setTimeout(() => {
+      renderContent();
+      main.classList.remove('fade-out');
+      main.classList.add('fade-enter');
+      setTimeout(() => main.classList.remove('fade-enter'), 600);
+    }, 300);
+  }
+
+  function renderContent() {
+    const up = upData[currentUp];
+    const main = document.getElementById('mainContent');
+    main.innerHTML = `
+      <section class="hero-section">
+        <div class="hero-bg" style="background-image: url('${up.bg}')"></div>
+        <div class="hero-inner">
+          <div class="avatar-wrapper">
+            <div class="avatar-ring" style="background: ${up.gradient}">
+              <img src="${up.avatar}" alt="${up.name}">
+            </div>
+            ${up.verified ? '<div class="verified-badge">✓</div>' : ''}
+          </div>
+          <div class="hero-info">
+            <h1 class="up-name">
+              ${up.name}
+              <span class="level-badge">LV${up.level}</span>
+            </h1>
+            <p class="up-sign">${up.sign}</p>
+            <div class="stats-row">
+              <div class="stat-item"><div class="stat-value">${up.stats.fans}</div><div class="stat-label">粉丝</div></div>
+              <div class="stat-item"><div class="stat-value">${up.stats.videos}</div><div class="stat-label">视频</div></div>
+              <div class="stat-item"><div class="stat-value">${up.stats.likes}</div><div class="stat-label">获赞</div></div>
+              <div class="stat-item"><div class="stat-value">${up.stats.views}</div><div class="stat-label">播放</div></div>
+            </div>
+            <div class="action-btns">
+              <button class="btn btn-primary"><span>+</span> 关注</button>
+              <button class="btn btn-outline"><span>✉</span> 私信</button>
+              <button class="btn btn-outline"><span>☆</span> 收藏</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="content-section">
+        <div class="charts-section">
+          <div class="chart-card">
+            <h3>📊 近7日播放量趋势</h3>
+            <div class="bar-chart">
+              ${up.weeklyData.map((v, i) => `
+                <div class="bar-item">
+                  <div class="bar-value">${v}万</div>
+                  <div class="bar" style="height:0px;background:${up.gradient}"></div>
+                  <div class="bar-label">${['一','二','三','四','五','六','日'][i]}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>🏷️ 内容标签</h3>
+            <div class="tag-cloud">
+              ${up.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+        <h2 class="section-title">
+          <span class="icon" style="background:${up.gradient}"></span>
+          最新视频
+        </h2>
+        <div class="video-grid">
+          ${up.videos.map((v, i) => `
+            <div class="video-card" style="transition-delay:${i*0.08}s">
+              <div class="video-thumb">
+                <img src="${v.thumb}" alt="${v.title}" loading="lazy">
+                <span class="video-duration">${v.duration}</span>
+              </div>
+              <div class="video-info">
+                <div class="video-title">${v.title}</div>
+                <div class="video-meta">
+                  <div class="video-stats">
+                    <span>▶ ${v.views}</span>
+                    <span>👍 ${v.likes}</span>
+                  </div>
+                  <span>${v.date}</span>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+    setTimeout(() => {
+      const bars = document.querySelectorAll('.bar');
+      const maxVal = Math.max(...up.weeklyData);
+      bars.forEach((bar, i) => {
+        bar.style.height = (up.weeklyData[i] / maxVal * 100) + 'px';
+      });
+    }, 400);
+    setTimeout(() => {
+      document.querySelectorAll('.video-card').forEach(c => c.classList.add('visible'));
+    }, 200);
+  }
+
+  createParticles();
+  renderNav();
+  renderContent();
+</script>
+
+</body>
+</html>
